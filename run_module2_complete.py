@@ -29,6 +29,7 @@ from src.module2_enhanced import (
     visualize_dimensionality_reduction
 )
 from src.module2_report_generator import generate_midterm_report
+from src.module2_visualizations import Module2Visualizer
 from src.utils import save_results
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -406,8 +407,105 @@ def main():
     output_dir = Config.REPORTS_DIR / "module2_complete"
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    # Visualize dimensionality reduction
-    print("\nGenerating visualizations...")
+    # Comprehensive visualizations
+    print("\nGenerating comprehensive visualizations...")
+    visualizer = Module2Visualizer(output_dir)
+    
+    # Get SIFT keypoints from enhanced detector (already computed above)
+    sift_kp_vis = sift_kp if 'sift_kp' in locals() else []
+    sift_desc_vis = sift_desc if 'sift_desc' in locals() else None
+    
+    # Get SURF keypoints if available
+    surf_kp_vis = []
+    surf_desc_vis = None
+    try:
+        if 'surf_kp' in locals():
+            surf_kp_vis = surf_kp
+            surf_desc_vis = surf_desc
+    except:
+        pass
+    
+    # Prepare feature results for visualization
+    feature_results = {
+        'sift': {
+            'keypoints': sift_kp_vis,
+            'descriptors': sift_desc_vis
+        },
+        'surf': {
+            'keypoints': surf_kp_vis,
+            'descriptors': surf_desc_vis
+        },
+        'hog': {
+            'features': all_feature_dicts[0]['hog'] if len(all_feature_dicts) > 0 and 'hog' in all_feature_dicts[0] else None,
+            'image': None  # Will be computed if needed
+        },
+        'lbp': {
+            'image': None,
+            'histogram': all_feature_dicts[0]['lbp'] if len(all_feature_dicts) > 0 and 'lbp' in all_feature_dicts[0] else None
+        },
+        'glcm': {
+            'features': {},
+            'matrix': None
+        },
+        'original_features': feature_vectors,
+        'pca': {
+            'features': features_pca
+        },
+        'tsne': {
+            'features': features_tsne
+        },
+        'labels': np.array(labels_subset)[sample_indices]
+    }
+    
+    # Extract HOG image if available
+    if len(all_feature_dicts) > 0:
+        try:
+            from skimage.feature import hog
+            from skimage import exposure
+            sample_gray = cv2.cvtColor(images[0], cv2.COLOR_RGB2GRAY) if len(images[0].shape) == 3 else images[0]
+            _, hog_image = hog(sample_gray, orientations=9, pixels_per_cell=(8, 8),
+                              cells_per_block=(2, 2), visualize=True)
+            hog_image = exposure.rescale_intensity(hog_image, out_range=(0, 255))
+            hog_image = hog_image.astype(np.uint8)  # Ensure uint8 type
+            feature_results['hog']['image'] = hog_image
+        except Exception as e:
+            print(f"Warning: Could not generate HOG image: {e}")
+            feature_results['hog']['image'] = None
+    
+    # Extract LBP image
+    if len(all_feature_dicts) > 0:
+        try:
+            from skimage.feature import local_binary_pattern
+            sample_gray = cv2.cvtColor(images[0], cv2.COLOR_RGB2GRAY) if len(images[0].shape) == 3 else images[0]
+            lbp = local_binary_pattern(sample_gray, 8, 1, method='uniform')
+            # Normalize LBP to 0-255 range
+            lbp_normalized = ((lbp - lbp.min()) / (lbp.max() - lbp.min() + 1e-6) * 255).astype(np.uint8)
+            feature_results['lbp']['image'] = lbp_normalized
+        except Exception as e:
+            print(f"Warning: Could not generate LBP image: {e}")
+            feature_results['lbp']['image'] = None
+    
+    # Extract GLCM matrix
+    if len(all_feature_dicts) > 0:
+        from skimage.feature import graycomatrix, graycoprops
+        sample_gray = cv2.cvtColor(images[0], cv2.COLOR_RGB2GRAY) if len(images[0].shape) == 3 else images[0]
+        glcm = graycomatrix(sample_gray, [1], [0], 256, symmetric=True, normed=True)
+        feature_results['glcm']['matrix'] = glcm[:, :, 0, 0]
+        feature_results['glcm']['features'] = {
+            'contrast': graycoprops(glcm, 'contrast')[0, 0],
+            'correlation': graycoprops(glcm, 'correlation')[0, 0],
+            'energy': graycoprops(glcm, 'energy')[0, 0],
+            'homogeneity': graycoprops(glcm, 'homogeneity')[0, 0]
+        }
+    
+    # Generate comprehensive visualizations
+    visualizer.create_comprehensive_module2_report(
+        images[:5],
+        feature_results,
+        output_dir
+    )
+    
+    # Original visualizations (keep for compatibility)
     visualize_dimensionality_reduction(
         features_tsne,
         np.array(labels_subset)[sample_indices],
