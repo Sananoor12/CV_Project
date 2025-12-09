@@ -310,7 +310,7 @@ class Module3Visualizer:
         
         for idx, (title, cm) in enumerate(cms):
             ax = axes[idx // 2, idx % 2]
-            sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', ax=ax,
+            sns.heatmap(cm, annot=True, fmt='.0f', cmap='Blues', ax=ax,
                        xticklabels=class_names, yticklabels=class_names)
             ax.set_title(title, fontsize=12, fontweight='bold')
             ax.set_xlabel('Predicted', fontsize=11)

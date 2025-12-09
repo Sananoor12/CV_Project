@@ -11,7 +11,9 @@ class Config:
     # Project paths
     PROJECT_ROOT = Path(__file__).parent.parent
     # Try different possible dataset locations
-    if (PROJECT_ROOT / "Datasets" / "DETRAC_Upload").exists():
+    if (PROJECT_ROOT / "UA-DETRAC" / "DETRAC_Upload").exists():
+        DATA_DIR = PROJECT_ROOT / "UA-DETRAC" / "DETRAC_Upload"
+    elif (PROJECT_ROOT / "Datasets" / "DETRAC_Upload").exists():
         DATA_DIR = PROJECT_ROOT / "Datasets" / "DETRAC_Upload"
     elif (PROJECT_ROOT / "Datasets" / "UA-DETRAC").exists():
         DATA_DIR = PROJECT_ROOT / "Datasets" / "UA-DETRAC"
